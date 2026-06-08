@@ -1,0 +1,26 @@
+#!/sbin/openrc-run
+
+name="function-server"
+command="/usr/local/bin/function-server"
+command_background="yes"
+pidfile="/run/function-server.pid"
+output_log="/tmp/function-server.log"
+error_log="/tmp/function-server.err"
+
+depend() {
+    # 'fcnet' is the custom network interface service running in this specific initrd image
+    need fcnet
+}
+
+start_pre() {
+    # 1. Inject the mandatory MMDS routing rule before the server spins up
+    if ip link show eth0 >/dev/null 2>&1; then
+        ip route add 169.254.169.254 dev eth0 2>/dev/null || true
+    fi
+
+    # 2. source the FUNCTION variable from conf.d
+    if [ -f /etc/conf.d/function-server ]; then
+        . /etc/conf.d/function-server
+        export FUNCTION
+    fi
+}
